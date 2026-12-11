@@ -22,3 +22,12 @@
   - Noted that Mongoose 9.13 deprecates `validateSync()`. Validators will use `await doc.validate()`.
   - Ran `npm test`: 17/17 pass (allowed moves, skipped steps, moving backwards, unknown and prototype-key inputs, moving to the same status).
 - **Outcome:** Statuses can only move triggered → acknowledged → resolved, plus reopen. That rule is enforced in one tested module.
+## Activity 3: Incident API with validation and integration tests
+- **Task:** Create, list, get, update and delete endpoints for incidents, with zod validation, error mapping, and Supertest tests against an in-memory MongoDB.
+- **What I asked Code0:** To plan the API on Express 5 and Mongoose 9 (`req.query` is read-only in Express 5), with strict schemas, regex-escaped search, and tests.
+- **What it suggested:** A 4-task plan. It confirmed Express 5's `req.query` behaviour in the source, and flagged that `isValidObjectId` accepts any 12-character string.
+- **What I verified independently:**
+  - Switched to `isObjectIdOrHexString`, so a malformed ID gets a 400 instead of a 404, and kept request logs out of test output with a per-request `skip` check.
+  - Ran `npm test`: 38/39. Diagnosed the failure: a status-only PATCH returned two errors, one with an empty field name, because the "at least one field" rule fired alongside the strict-key rejection. Had Code0 run that rule only when the body has no other errors, and report top-level errors under `body`/`query`/`params`. Result: 39/39.
+  - Tested against Atlas in Postman: the first incident came back as INC-1001, the severity change appeared in the timeline, and a PATCH with a status was rejected.
+- **Outcome:** A validated incident API. Unknown fields, bad IDs and regex special characters are all handled, and the tests cover it.
