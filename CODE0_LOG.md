@@ -11,7 +11,6 @@
   - Ran `npm audit` and found 2 critical CVEs in the MongoDB driver bundled with Mongoose 8. Upgraded to Mongoose 9 before writing any models, upgraded to Express 5 so failed async routes reach the error handler automatically, and replaced nodemon with Node's built-in `--watch`. Result: 0 vulnerabilities.
   - Tested `GET /api/health` (returns `db: "connected"`) and an unknown route (returns a JSON 404) in Postman.
 - **Outcome:** The server runs, connects to MongoDB Atlas, and returns every error as JSON in the same format.
-
 ## Activity 2: Incident data model and status rules
 - **Task:** Incident and Counter Mongoose models, status-transition rules, unit tests.
 - **What I asked Code0:** To plan the models using Mongoose 9's current APIs, a pure `canTransition()` module, and tests with Node's built-in test runner.
