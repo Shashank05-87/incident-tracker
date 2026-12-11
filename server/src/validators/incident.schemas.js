@@ -26,9 +26,15 @@ export const createIncident = z.strictObject({
 });
 
 // Strict: `status` is not editable here (it gets its own endpoint), so sending it is a 400.
+// The "at least one field" check only runs when the body has no other issues; otherwise
+// { status } alone would report both the unknown key and "at least one field". unrecognized_keys
+// is not an aborting issue, so zod's default would still run the refine — hence the explicit `when`.
 export const updateIncident = z
   .strictObject(Object.fromEntries(Object.entries(fields).map(([k, s]) => [k, s.optional()])))
-  .refine((body) => Object.keys(body).length > 0, { message: 'At least one field is required' });
+  .refine((body) => Object.keys(body).length > 0, {
+    message: 'At least one field is required',
+    when: (payload) => payload.issues.length === 0,
+  });
 
 // Not strict: unrecognised query params are dropped. Values arrive as strings, so page/limit are coerced.
 export const listQuery = z.object({
