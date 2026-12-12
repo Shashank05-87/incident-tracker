@@ -50,3 +50,12 @@
   - Ran `npm test`: 78/78 pass, including 5 identical alerts sent at once producing exactly 1 incident with alertCount 5.
   - Ran the seed against Atlas: 12 incidents across 6 services, with 24 alerts folded into 12 incidents. Checked `/api/stats` in Postman.
 - **Outcome:** Repeated alerts merge into one open incident, and the stats endpoint provides MTTA and MTTR, as Shankh's dashboard does.
+## Activity 6: React frontend foundation and dashboard
+- **Task:** Vite + React client with an API layer, a reusable data-fetching hook, and the dashboard (stats, filters, incident table).
+- **What I asked Code0:** To plan a plain-CSS React app matched to the backend's exact response formats, with filters stored in the URL, debounced search, and protection against stale requests.
+- **What it suggested:** It read the backend controllers first to match the API contract. It suggested a `useApi` hook that cancels outdated requests with AbortController and keeps the current data on screen while reloading, and ignoring invalid filter values in the URL instead of sending them to the server.
+- **What I verified independently:**
+  - Reviewed the plan against the backend: open = triggered + acknowledged, and the dedup sub-line is derived from `alerts.total − alerts.deduplicated`.
+  - Ran `npm test` (53/53), `npm run build` and `npm run lint`, all passing.
+  - Tested in the browser against the seeded Atlas data: filters survive a reload and the back button, the search waits before firing, clicking a row opens the incident, and stopping the server shows an error with a working Retry.
+- **Outcome:** A working dashboard that shows MTTA, MTTR and dedup stats, with a filterable incident list whose filters live in the URL.
