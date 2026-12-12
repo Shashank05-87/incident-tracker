@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { getStats, listIncidents } from '../api/incidents.js';
 import { useApi } from '../hooks/useApi.js';
@@ -192,9 +192,14 @@ export default function Dashboard() {
           <h1 className="page__title">Dashboard</h1>
           <div className="page__subtitle">Live incidents across all services</div>
         </div>
-        <button type="button" className="btn btn--primary" onClick={refresh}>
-          {refreshing ? 'Refreshing…' : '↻ Refresh'}
-        </button>
+        <div className="header-actions">
+          <button type="button" className="btn" onClick={refresh}>
+            {refreshing ? 'Refreshing…' : '↻ Refresh'}
+          </button>
+          <Link to="/incidents/new" className="btn btn--primary">
+            + New incident
+          </Link>
+        </div>
       </header>
 
       <StatsSection stats={stats} />

@@ -482,6 +482,11 @@
   gap: 12px;
 }
 
+/* display: flex above would otherwise beat the `hidden` attribute (inactive tab panels). */
+.panel__body[hidden] {
+  display: none;
+}
+
 .form {
   display: flex;
   flex-direction: column;
