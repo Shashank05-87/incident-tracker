@@ -41,3 +41,12 @@
   - Code0 caught that the error handler would have returned a stack trace instead of field details for 400s, and added an `httpError` helper.
   - Ran `npm test`: all pass. Postman against Atlas: resolving a triggered incident returned 409, then acknowledge and resolve with a postmortem returned 200.
 - **Outcome:** Incidents follow a strict lifecycle (triggered → acknowledged → resolved, plus reopen), safe against simultaneous requests, with a complete timeline.
+## Activity 5: Alert deduplication, stats and seed data
+- **Task:** `POST /api/alerts` with fingerprint deduplication and severity escalation, `GET /api/stats` (counts, MTTA, MTTR, dedup totals), and a seed script.
+- **What I asked Code0:** To plan alert ingestion modelled on Shankh's alert suppression, with race safety enforced by the database, plus a single-aggregation stats endpoint and realistic seed data.
+- **What it suggested:** Checked that the test MongoDB (8.3.16) supports a unique partial index on fingerprint for open incidents, an escalation filter that can never downgrade, and a retry on duplicate-key errors limited to fingerprint conflicts. It asked how seeded timestamps should work before planning.
+- **What I verified independently:**
+  - Chose the optional internal `now` parameter in the services (never read from the request), so seeded MTTA and MTTR are realistic and the HTTP API can't backdate anything.
+  - Ran `npm test`: 78/78 pass, including 5 identical alerts sent at once producing exactly 1 incident with alertCount 5.
+  - Ran the seed against Atlas: 12 incidents across 6 services, with 24 alerts folded into 12 incidents. Checked `/api/stats` in Postman.
+- **Outcome:** Repeated alerts merge into one open incident, and the stats endpoint provides MTTA and MTTR, as Shankh's dashboard does.

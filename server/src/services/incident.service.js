@@ -5,8 +5,11 @@ import { httpError } from '../utils/httpError.js';
 // Status changes are single conditional findOneAndUpdate calls filtered on the one status allowed to
 // move to the target, so two concurrent requests cannot both apply. When the update matches nothing,
 // a follow-up read decides between 404, 409 and (for resolve) 400.
+//
+// Every exported function takes an optional last argument { now } (default: the current time) used for
+// every timestamp it writes. Controllers never pass it; the seed script does, to spread data over time.
 
-const UPDATE_OPTIONS = { returnDocument: 'after', runValidators: true };
+export const UPDATE_OPTIONS = { returnDocument: 'after', runValidators: true };
 
 // The one status that may move to `target`, derived from ALLOWED. Fails at load time if a rule change
 // ever makes this ambiguous, rather than silently filtering on the wrong status.
@@ -29,7 +32,7 @@ function conflict(current, target) {
 }
 
 // Drop undefined values so optional fields are not written as nulls.
-function defined(obj) {
+export function defined(obj) {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
 }
 
@@ -38,9 +41,12 @@ function defined(obj) {
  * `onBlocked(current)` may return an error to throw when the status was right but `extraFilter`
  * excluded the incident; otherwise that case is reported as a conflict.
  */
-async function transition(id, target, { set = {}, unset, entry = {}, extraFilter = {}, onBlocked } = {}) {
+async function transition(
+  id,
+  target,
+  { set = {}, unset, entry = {}, extraFilter = {}, onBlocked, now = new Date() } = {},
+) {
   const from = FROM[target];
-  const now = new Date();
 
   const update = {
     $set: { status: target, ...set },
@@ -61,14 +67,15 @@ async function transition(id, target, { set = {}, unset, entry = {}, extraFilter
   throw onBlocked?.(current) ?? conflict(current.status, target);
 }
 
-export function acknowledge(id, { assignee }) {
+export function acknowledge(id, { assignee }, { now = new Date() } = {}) {
   return transition(id, 'acknowledged', {
-    set: { assignee, acknowledgedAt: new Date() },
+    set: { assignee, acknowledgedAt: now },
     entry: { author: assignee },
+    now,
   });
 }
 
-export function resolve(id, { author, summary, rootCause }) {
+export function resolve(id, { author, summary, rootCause }, { now = new Date() } = {}) {
   const missing = [
     ['summary', summary],
     ['rootCause', rootCause],
@@ -76,7 +83,7 @@ export function resolve(id, { author, summary, rootCause }) {
 
   return transition(id, 'resolved', {
     set: defined({
-      resolvedAt: new Date(),
+      resolvedAt: now,
       'postmortem.summary': summary,
       'postmortem.rootCause': rootCause,
     }),
@@ -95,20 +102,22 @@ export function resolve(id, { author, summary, rootCause }) {
             })),
           )
         : undefined,
+    now,
   });
 }
 
-export function reopen(id, { author, reason }) {
+export function reopen(id, { author, reason }, { now = new Date() } = {}) {
   return transition(id, 'triggered', {
     unset: { assignee: 1, acknowledgedAt: 1, resolvedAt: 1, postmortem: 1 },
     entry: defined({ author, message: reason }),
+    now,
   });
 }
 
-export async function addNote(id, { message, author }) {
+export async function addNote(id, { message, author }, { now = new Date() } = {}) {
   const incident = await Incident.findOneAndUpdate(
     { _id: id },
-    { $push: { timeline: defined({ type: 'note', message, author, at: new Date() }) } },
+    { $push: { timeline: defined({ type: 'note', message, author, at: now }) } },
     UPDATE_OPTIONS,
   );
   if (!incident) throw notFound();
