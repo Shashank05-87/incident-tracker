@@ -1,4 +1,5 @@
 import Incident from '../models/Incident.js';
+import * as incidentService from '../services/incident.service.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 
 // Express 5 forwards rejected promises from async handlers to the error handler.
@@ -65,4 +66,22 @@ export async function deleteIncident(req, res) {
   const incident = await Incident.findByIdAndDelete(req.validated.params.id);
   if (!incident) throw notFoundError();
   res.status(204).end();
+}
+
+// Lifecycle: the transition rules live in the service; handlers only map request to response.
+
+export async function acknowledgeIncident(req, res) {
+  res.json(await incidentService.acknowledge(req.validated.params.id, req.validated.body));
+}
+
+export async function resolveIncident(req, res) {
+  res.json(await incidentService.resolve(req.validated.params.id, req.validated.body));
+}
+
+export async function reopenIncident(req, res) {
+  res.json(await incidentService.reopen(req.validated.params.id, req.validated.body));
+}
+
+export async function addNote(req, res) {
+  res.status(201).json(await incidentService.addNote(req.validated.params.id, req.validated.body));
 }

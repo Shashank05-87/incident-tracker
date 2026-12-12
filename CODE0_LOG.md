@@ -31,3 +31,13 @@
   - Ran `npm test`: 38/39. Diagnosed the failure: a status-only PATCH returned two errors, one with an empty field name, because the "at least one field" rule fired alongside the strict-key rejection. Had Code0 run that rule only when the body has no other errors, and report top-level errors under `body`/`query`/`params`. Result: 39/39.
   - Tested against Atlas in Postman: the first incident came back as INC-1001, the severity change appeared in the timeline, and a PATCH with a status was rejected.
 - **Outcome:** A validated incident API. Unknown fields, bad IDs and regex special characters are all handled, and the tests cover it.
+## Activity 4: Incident lifecycle (acknowledge, resolve, reopen, notes)
+- **Task:** Status-change endpoints and timeline notes, with the rules in a service layer.
+- **What I asked Code0:** To plan atomic status changes built on the existing `canTransition` rules: 409 for an invalid transition, a postmortem required to resolve critical incidents, and a reopen that clears ownership but keeps the history.
+- **What it suggested:** Each status change as a single conditional `findOneAndUpdate`. It re-reads the incident only to decide between 404 and 409, and derives the allowed "from" status from the `ALLOWED` table.
+- **What I verified independently:**
+  - Specified atomic conditional updates, so two simultaneous acknowledges give exactly one 200 and one 409 (covered by a test), and 409 Conflict rather than 400 for invalid transitions.
+  - Reviewed the plan: the severity check for critical resolves happens inside the same atomic update, so a severity change made at the same moment can't skip the root-cause requirement.
+  - Code0 caught that the error handler would have returned a stack trace instead of field details for 400s, and added an `httpError` helper.
+  - Ran `npm test`: all pass. Postman against Atlas: resolving a triggered incident returned 409, then acknowledge and resolve with a postmortem returned 200.
+- **Outcome:** Incidents follow a strict lifecycle (triggered → acknowledged → resolved, plus reopen), safe against simultaneous requests, with a complete timeline.

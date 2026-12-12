@@ -47,6 +47,35 @@ export const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+// Lifecycle bodies. Strings are trimmed and must be non-empty, so whitespace never counts as a value.
+// Express 5 leaves req.body undefined when no JSON body is sent, so optional bodies default to {}.
+const text = (max) => z.string().trim().min(1).max(max);
+const author = text(60);
+
+export const acknowledgeIncident = z.strictObject({
+  assignee: text(60),
+});
+
+export const resolveIncident = z
+  .strictObject({
+    author: text(2000).optional(),
+    summary: text(2000).optional(),
+    rootCause: text(2000).optional(),
+  })
+  .default({});
+
+export const reopenIncident = z
+  .strictObject({
+    author: author.optional(),
+    reason: text(2000).optional(),
+  })
+  .default({});
+
+export const addNote = z.strictObject({
+  message: text(1000),
+  author: author.optional(),
+});
+
 // Only 24-character hex strings; isValidObjectId would also accept any 12-character string.
 export const idParams = z.object({
   id: z.string().refine((id) => mongoose.isObjectIdOrHexString(id), { message: 'Invalid id' }),
