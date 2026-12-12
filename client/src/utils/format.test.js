@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY, formatDuration, timeAgo } from './format.js';
+import { EMPTY, formatDateTime, formatDuration, timeAgo } from './format.js';
 
 const S = 1000;
 const M = 60 * S;
@@ -30,6 +30,20 @@ describe('formatDuration', () => {
     [400 * D, '400d'],
   ])('formats %i ms as %s', (ms, expected) => {
     expect(formatDuration(ms)).toBe(expected);
+  });
+});
+
+describe('formatDateTime', () => {
+  it.each([null, undefined, '', 'not a date'])('returns — for %s', (value) => {
+    expect(formatDateTime(value)).toBe(EMPTY);
+  });
+
+  it('formats ISO strings, Dates and epoch ms the same way, as local time', () => {
+    const iso = '2026-12-12T09:30:15.000Z';
+    const expected = new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+    expect(formatDateTime(iso)).toBe(expected);
+    expect(formatDateTime(new Date(iso))).toBe(expected);
+    expect(formatDateTime(new Date(iso).getTime())).toBe(expected);
   });
 });
 
