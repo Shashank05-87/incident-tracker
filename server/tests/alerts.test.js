@@ -6,6 +6,8 @@ import request from 'supertest';
 
 import app from '../src/app.js';
 import Incident from '../src/models/Incident.js';
+import { ingestAlert } from '../src/services/alert.service.js';
+import { acknowledge, resolve } from '../src/services/incident.service.js';
 
 setupTestDb();
 
@@ -141,6 +143,38 @@ describe('POST /api/alerts', () => {
     assert.equal(incidents.length, 1);
     assert.equal(incidents[0].alertCount, 5);
     assert.equal(incidents[0].timeline.filter((e) => e.type === 'alert').length, 4);
+  });
+
+  // The seed script relies on services honouring an explicit `now` for every timestamp they write.
+  it('uses the given `now` for every timestamp when called through the services', async () => {
+    const t0 = new Date('2026-01-10T10:00:00Z');
+    const t1 = new Date('2026-01-10T10:05:00Z');
+    const t2 = new Date('2026-01-10T10:10:00Z');
+    const t3 = new Date('2026-01-10T11:00:00Z');
+
+    const { incident } = await ingestAlert({ ...alert, severity: 'warning' }, { now: t0 });
+    await ingestAlert({ ...alert, severity: 'critical' }, { now: t1 });
+    await acknowledge(incident.id, { assignee: 'alice' }, { now: t2 });
+    const resolved = await resolve(
+      incident.id,
+      { summary: 'Fixed', rootCause: 'Bug' },
+      { now: t3 },
+    );
+
+    assert.deepEqual(resolved.createdAt, t0);
+    assert.deepEqual(resolved.lastAlertAt, t1);
+    assert.deepEqual(resolved.acknowledgedAt, t2);
+    assert.deepEqual(resolved.resolvedAt, t3);
+    assert.deepEqual(
+      resolved.timeline.map((e) => [e.type, e.at.toISOString()]),
+      [
+        ['created', t0.toISOString()],
+        ['alert', t1.toISOString()],
+        ['severity_change', t1.toISOString()],
+        ['status_change', t2.toISOString()],
+        ['status_change', t3.toISOString()],
+      ],
+    );
   });
 
   describe('validation', () => {
