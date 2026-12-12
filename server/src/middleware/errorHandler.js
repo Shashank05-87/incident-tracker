@@ -42,6 +42,11 @@ export function errorHandler(err, req, res, next) {
 
   const status = err.status || err.statusCode || 500;
 
+  // Errors raised with httpError(..., details) carry client-facing field details.
+  if (err.details !== undefined && status < 500) {
+    return res.status(status).json({ error: { message: err.message, details: err.details } });
+  }
+
   if (status >= 500) {
     console.error(err);
   }
