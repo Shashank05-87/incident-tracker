@@ -3,6 +3,7 @@ import cors from 'cors';
 import morgan from 'morgan';
 import healthRoutes from './routes/health.routes.js';
 import incidentRoutes from './routes/incidents.routes.js';
+import alertRoutes from './routes/alerts.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -18,6 +19,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 app.use('/api/health', healthRoutes);
 app.use('/api/incidents', incidentRoutes);
+app.use('/api/alerts', alertRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

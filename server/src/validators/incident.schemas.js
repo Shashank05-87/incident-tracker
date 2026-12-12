@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 import { STATUSES, SEVERITIES, ENVIRONMENTS } from '../utils/constants.js';
 
-// Field shapes shared by create and update. Limits mirror the Incident model.
-const fields = {
+// Field shapes shared by create, update and alert ingestion. Limits mirror the Incident model.
+export const fields = {
   title: z.string().trim().min(3).max(120),
   description: z.string().max(2000),
   service: z.string().trim().min(1).max(100),
