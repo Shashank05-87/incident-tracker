@@ -1,7 +1,13 @@
 import mongoose from 'mongoose';
 
 import Counter from './Counter.js';
-import { STATUSES, SEVERITIES, ENVIRONMENTS, TIMELINE_TYPES } from '../utils/constants.js';
+import {
+  STATUSES,
+  OPEN_STATUSES,
+  SEVERITIES,
+  ENVIRONMENTS,
+  TIMELINE_TYPES,
+} from '../utils/constants.js';
 
 const INCIDENT_NUMBER_START = 1001;
 
@@ -68,6 +74,16 @@ incidentSchema.pre('validate', async function () {
 
 incidentSchema.index({ status: 1, severity: 1 });
 incidentSchema.index({ createdAt: -1 });
-incidentSchema.index({ fingerprint: 1, status: 1 });
+// At most one open incident per fingerprint: makes concurrent identical first alerts collapse into one
+// incident (the loser gets a duplicate-key error and retries as a dedup). Manual incidents (no
+// fingerprint) and resolved incidents are outside the index. $type rather than $exists so a null
+// fingerprint is never indexed.
+incidentSchema.index(
+  { fingerprint: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { fingerprint: { $type: 'string' }, status: { $in: [...OPEN_STATUSES] } },
+  },
+);
 
 export default mongoose.models.Incident ?? mongoose.model('Incident', incidentSchema);
