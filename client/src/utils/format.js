@@ -34,6 +34,15 @@ function toTime(value) {
 }
 
 /**
+ * Absolute local date and time, e.g. for a hover title next to timeAgo. Missing or invalid → "—".
+ */
+export function formatDateTime(value) {
+  const ms = toTime(value);
+  if (Number.isNaN(ms)) return EMPTY;
+  return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+}
+
+/**
  * Relative time: "just now", "5m ago", "3h ago", "12d ago". Accepts a Date, ISO string or epoch ms.
  * Future times (clock skew between server and browser) read as "just now"; missing or invalid → "—".
  */

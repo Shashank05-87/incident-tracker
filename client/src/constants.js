@@ -19,5 +19,14 @@ export const STATUS_LABELS = Object.freeze({
   resolved: 'Resolved',
 });
 
+// Timeline entry types (server: TIMELINE_TYPES) with how the detail page shows each one.
+export const TIMELINE_TYPES = Object.freeze({
+  created: { icon: '✦', label: 'Created' },
+  status_change: { icon: '⇄', label: 'Status changed' },
+  severity_change: { icon: '▲', label: 'Severity changed' },
+  note: { icon: '✎', label: 'Note' },
+  alert: { icon: '⚡', label: 'Alert' },
+});
+
 // Matches the server's default page size for GET /api/incidents.
 export const PAGE_SIZE = 20;
