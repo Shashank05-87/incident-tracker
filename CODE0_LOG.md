@@ -59,3 +59,12 @@
   - Ran `npm test` (53/53), `npm run build` and `npm run lint`, all passing.
   - Tested in the browser against the seeded Atlas data: filters survive a reload and the back button, the search waits before firing, clicking a row opens the incident, and stopping the server shows an error with a working Retry.
 - **Outcome:** A working dashboard that shows MTTA, MTTR and dedup stats, with a filterable incident list whose filters live in the URL.
+## Activity 7: Incident detail page, create form and alert simulator
+- **Task:** Detail page (actions by status, severity change, delete, notes, timeline), create-incident form, and an alert simulator for demonstrating deduplication.
+- **What I asked Code0:** To plan the pages matched to the server's exact routes and validators, with inline 400/409 errors and page updates taken from each API response.
+- **What it suggested:** It mapped every route, including 201 vs 200 for deduplicated alerts, and used React 19 `useActionState` form actions.
+- **What I verified independently:**
+  - Rejected `useActionState` in favour of controlled inputs with an `onSubmit` handler and a pending flag per form. That's simpler to explain, and it avoids React 19 clearing form fields after a form action.
+  - Ran `npm test` (N/N), `lint` and `build`, all passing.
+  - Tested in the browser: acknowledge, a blocked critical resolve showing field errors, resolve with a postmortem, notes in the timeline, and the same alert sent twice deduplicating into one incident.
+- **Outcome:** The complete incident workflow works in the UI, and deduplication can be demonstrated live.
