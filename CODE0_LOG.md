@@ -65,6 +65,6 @@
 - **What it suggested:** It mapped every route, including 201 vs 200 for deduplicated alerts, and used React 19 `useActionState` form actions.
 - **What I verified independently:**
   - Rejected `useActionState` in favour of controlled inputs with an `onSubmit` handler and a pending flag per form. That's simpler to explain, and it avoids React 19 clearing form fields after a form action.
-  - Ran `npm test` (N/N), `lint` and `build`, all passing.
+  - Ran `npm test` (74/74), `lint` and `build`, all passing.
   - Tested in the browser: acknowledge, a blocked critical resolve showing field errors, resolve with a postmortem, notes in the timeline, and the same alert sent twice deduplicating into one incident.
 - **Outcome:** The complete incident workflow works in the UI, and deduplication can be demonstrated live.

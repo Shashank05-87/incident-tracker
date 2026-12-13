@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "Incident Tracker",
+    "description": "Every endpoint of the Incident Tracker API. Set {{baseUrl}} to the server (default http://localhost:5000). \"Create incident\" and \"Ingest alert\" store the returned incident id in {{incidentId}}, which the other requests use.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "incidentId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "health"]
+        },
+        "description": "Returns { status: \"ok\", db } where db is the Mongoose connection state."
+      }
+    },
+    {
+      "name": "Incidents",
+      "item": [
+        {
+          "name": "Create incident",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('incidentId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Checkout API 5xx rate above 5%\",\n  \"description\": \"Error rate on POST /checkout spiked after the 14:00 deploy.\",\n  \"service\": \"checkout\",\n  \"environment\": \"prod\",\n  \"source\": \"manual\",\n  \"severity\": \"critical\",\n  \"assignee\": \"alice\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents"]
+            },
+            "description": "201 Created. Required: title (3-120), service, severity (critical | warning | info). Optional: description, environment (prod | staging | dev, default prod), source, assignee. Unknown keys, including status, are rejected with 400."
+          }
+        },
+        {
+          "name": "List incidents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents"],
+              "query": [
+                { "key": "status", "value": "triggered", "description": "triggered | acknowledged | resolved", "disabled": true },
+                { "key": "severity", "value": "critical", "description": "critical | warning | info", "disabled": true },
+                { "key": "service", "value": "checkout", "disabled": true },
+                { "key": "environment", "value": "prod", "description": "prod | staging | dev", "disabled": true },
+                { "key": "q", "value": "5xx", "description": "Case-insensitive title search", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20", "description": "1-100, default 20" }
+              ]
+            },
+            "description": "200 OK. Returns { data, pagination: { page, limit, total, pages } }, newest first."
+          }
+        },
+        {
+          "name": "Get incident",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}"]
+            },
+            "description": "200 OK, or 404 if no incident has this id. A malformed id is a 400."
+          }
+        },
+        {
+          "name": "Update incident",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"severity\": \"warning\",\n  \"assignee\": \"bob\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}"]
+            },
+            "description": "200 OK. Any of title, description, service, environment, source, severity, assignee; at least one is required. status is not editable here (400). A severity change adds a timeline entry."
+          }
+        },
+        {
+          "name": "Delete incident",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}"]
+            },
+            "description": "204 No Content, or 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lifecycle",
+      "item": [
+        {
+          "name": "Acknowledge incident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignee\": \"alice\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}/acknowledge",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}", "acknowledge"]
+            },
+            "description": "200 OK. triggered -> acknowledged. assignee is required (max 60). 409 if the incident is not triggered."
+          }
+        },
+        {
+          "name": "Resolve incident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"author\": \"alice\",\n  \"summary\": \"Bad deploy caused 5xx on checkout for 55 minutes.\",\n  \"rootCause\": \"Missing database migration for the new discount column.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}/resolve",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}", "resolve"]
+            },
+            "description": "200 OK. acknowledged -> resolved. All fields optional, but summary and rootCause are required for a critical incident (400 otherwise). 409 if the incident is not acknowledged."
+          }
+        },
+        {
+          "name": "Reopen incident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"author\": \"alice\",\n  \"reason\": \"Error rate climbing again after the second deploy.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}/reopen",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}", "reopen"]
+            },
+            "description": "200 OK. resolved -> triggered; clears assignee, acknowledgedAt, resolvedAt and postmortem, keeps the timeline. Body optional. 409 if the incident is not resolved."
+          }
+        },
+        {
+          "name": "Add note",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Rolled back to the previous release; error rate dropping.\",\n  \"author\": \"alice\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/incidents/{{incidentId}}/notes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "incidents", "{{incidentId}}", "notes"]
+            },
+            "description": "201 Created. message required (max 1000), author optional (max 60). Returns the updated incident."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alerts",
+      "item": [
+        {
+          "name": "Ingest alert (derived fingerprint)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('incidentId', pm.response.json().incident.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Search API error rate elevated\",\n  \"service\": \"search\",\n  \"severity\": \"warning\",\n  \"source\": \"pagerduty\",\n  \"environment\": \"prod\",\n  \"description\": \"5xx rate on /search above 2% for 5 minutes.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts"]
+            },
+            "description": "Returns { deduplicated, incident }. 201 when the alert opens a new incident, 200 when it is folded into an open incident with the same fingerprint (alertCount + 1, severity raised if higher). Without a fingerprint, one is derived from source, service, environment and title. Send it twice to see deduplication."
+          }
+        },
+        {
+          "name": "Ingest alert (explicit fingerprint)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('incidentId', pm.response.json().incident.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Payment provider latency p99 > 3s\",\n  \"service\": \"payments\",\n  \"severity\": \"critical\",\n  \"source\": \"prometheus\",\n  \"environment\": \"prod\",\n  \"fingerprint\": \"payments-latency-p99\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts"]
+            },
+            "description": "Same as above, with the sender's own fingerprint (max 200) used for deduplication."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "Stats (all time)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "stats"]
+            },
+            "description": "200 OK. Returns { byStatus, openBySeverity, mtta, mttr, alerts: { total, deduplicated } }. mtta and mttr are in milliseconds, or null when there is no data."
+          }
+        },
+        {
+          "name": "Stats (last 7 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stats?days=7",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "stats"],
+              "query": [{ "key": "days", "value": "7", "description": "1-365; limits to incidents created in the last N days" }]
+            },
+            "description": "200 OK. Same shape, limited to incidents created in the last `days` days."
+          }
+        }
+      ]
+    }
+  ]
+}
