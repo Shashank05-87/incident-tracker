@@ -122,7 +122,7 @@ Then open http://localhost:5173.
 
 ```bash
 cd server && npm test   # node:test + Supertest against an in-memory MongoDB, no external database needed
-cd client && npm test   # Vitest + Testing Library in jsdom
+cd ../client && npm test   # Vitest + Testing Library in jsdom
 ```
 
 Current results: 78 server tests and 74 client tests, all passing. The client also has `npm run lint` (oxlint) and `npm run build`.
